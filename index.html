@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Forge - Pi SDK Test</title>
+  <script src="https://sdk.minepi.com/pi-sdk.js"></script>
+</head>
+<body>
+  <h1>Forge - Pi SDK Test</h1>
+
+  <p id="status">Initializing Pi SDK...</p>
+
+  <button id="authenticate" disabled>
+    Connect Pi Wallet
+  </button>
+
+  <h2>Account Information</h2>
+  <pre id="result">Not connected.</pre>
+
+  <script>
+    const status = document.getElementById("status");
+    const result = document.getElementById("result");
+    const button = document.getElementById("authenticate");
+
+    if (window.Pi) {
+      try {
+        Pi.init({
+          version: "2.0",
+          sandbox: true
+        });
+
+        status.textContent = "Pi SDK initialized.";
+        button.disabled = false;
+      } catch (error) {
+        status.textContent = "Pi SDK initialization failed.";
+        result.textContent = String(error);
+      }
+    } else {
+      status.textContent = "Pi SDK not detected.";
+    }
+
+    button.addEventListener("click", async () => {
+      button.disabled = true;
+      status.textContent = "Authenticating...";
+      result.textContent = "Please wait...";
+
+      try {
+        const auth = await Pi.authenticate(
+          ["username", "payments", "wallet_address"],
+          (payment) => {
+            // Do not log payment credentials.
+            status.textContent = "Incomplete payment detected.";
+          }
+        );
+
+        const user = auth.user;
+
+        const safeAccountInfo = {
+          username: user.username ?? null,
+          uid: user.uid ?? null,
+          wallet_address: user.wallet_address ?? null
+        };
+
+        status.textContent = "Authentication successful.";
+        result.textContent = JSON.stringify(
+          safeAccountInfo,
+          null,
+          2
+        );
+
+      } catch (error) {
+        status.textContent = "Authentication failed.";
+        result.textContent = String(error);
+      } finally {
+        button.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
